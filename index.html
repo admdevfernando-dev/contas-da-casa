@@ -3,90 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Contas">
 <title>Contas da Casa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
 <!-- ============ LOGIN ============ -->
-<section id="telaLogin" class="band login" hidden>
+<section id="telaLogin" class="login" hidden>
+  <div class="logo">R$</div>
   <h1>Contas da casa</h1>
-  <p class="mute" id="loginMsg">Entre com o e-mail e a senha da casa.</p>
-  <form id="frmLogin">
+  <p class="mute" id="loginMsg">Entre com seu e-mail e senha.</p>
+  <form id="frmLogin" class="card">
     <label>E-mail<input id="lEmail" type="email" autocomplete="email" required></label>
     <label>Senha<input id="lSenha" type="password" autocomplete="current-password" minlength="6" required></label>
-    <div class="btns start"><button class="pri" id="lEntrar">Entrar</button><button type="button" id="lCriar">Criar conta</button><button type="button" class="lnk" id="lEsqueci">Esqueci a senha</button></div>
+    <button class="pri wide" id="lEntrar">Entrar</button>
+    <div class="btns center"><button type="button" class="ghost" id="lCriar">Criar conta</button><button type="button" class="ghost" id="lEsqueci">Esqueci a senha</button></div>
   </form>
   <p class="erro" id="loginErro" role="alert"></p>
 </section>
 
 <!-- ============ CONFIG FALTANDO ============ -->
-<section id="telaSetup" class="band login" hidden>
+<section id="telaSetup" class="login" hidden>
   <h1>Falta configurar o Firebase</h1>
-  <p>Abra <code>src/firebase-config.js</code>, cole a configuração do seu app Web do Firebase e gere o app de novo. O passo a passo está no arquivo LEIA-ME.md.</p>
+  <p>Abra <code>src/firebase-config.js</code> e cole a configuração do app Web do Firebase.</p>
 </section>
 
 <!-- ============ APP ============ -->
-<div id="telaApp" hidden>
-<header class="band top">
-  <div>
-    <h1>Contas da casa</h1>
-    <div class="status" id="status">Carregando…</div>
-  </div>
-  <div class="nav">
-    <button class="sq" id="prev" aria-label="Mês anterior">‹</button>
-    <b id="mesNome" class="num">—</b>
-    <button class="sq" id="next" aria-label="Próximo mês">›</button>
-    <button class="lnk" id="hojeBtn">Hoje</button>
-    <button class="pri" id="addBtn">+ Nova conta</button>
+<div id="telaApp" class="wrap" hidden>
+<header class="top">
+  <div class="brand"><div class="logo sm">R$</div><div><h1>Contas da casa</h1><div class="status" id="status">Carregando…</div></div></div>
+  <div class="tools">
+    <button class="icon" id="olho" aria-label="Ocultar valores" title="Ocultar valores"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="pri hide-sm" id="addBtn">+ Nova conta</button>
   </div>
 </header>
 
-<section class="band" style="padding-top:0">
-  <div class="kpis">
-    <div class="kpi"><span>Entradas do mês</span><div class="big num" id="kEnt">—</div><small id="kEntS"></small></div>
-    <div class="kpi"><span>Contas do mês</span><div class="big num" id="kCon">—</div><small id="kConS"></small></div>
-    <div class="kpi"><span>Ainda a pagar</span><div class="big num" id="kPag">—</div><small id="kPagS"></small></div>
-    <div class="kpi"><span>Sobra prevista</span><div class="big num" id="kSob">—</div><small id="kSobS"></small></div>
+<nav class="mes">
+  <button class="icon" id="prev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button class="mesnome" id="hojeBtn" title="Voltar para o mês atual"><b id="mesNome">—</b><small id="mesSub">mês atual</small></button>
+  <button class="icon" id="next" aria-label="Próximo mês"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+</nav>
+
+<section class="hero card" id="hero">
+  <div class="hero-top">
+    <div><span class="lbl" id="heroLbl">Sobra prevista</span><div class="hero-val money" id="kSob">—</div></div>
+    <span class="pill" id="heroPill">—</span>
   </div>
-  <div class="alerta" id="alerta" role="status"></div>
+  <div class="prog"><i id="barPago"></i></div>
+  <div class="hero-foot"><span id="kPagS">—</span><span id="kPctS"></span></div>
 </section>
 
-<section class="band" style="padding-top:8px" aria-label="Régua de vencimentos do mês">
+<section class="kpis">
+  <div class="kpi card pos"><div class="kico"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div><span>Entradas</span><b class="money" id="kEnt">—</b><small id="kEntS"></small></div>
+  <div class="kpi card neg"><div class="kico"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div><span>Contas do mês</span><b class="money" id="kCon">—</b><small id="kConS"></small></div>
+  <div class="kpi card warn"><div class="kico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><span>Ainda a pagar</span><b class="money" id="kPag">—</b><small id="kPagN"></small></div>
+</section>
+
+<div class="alerta" id="alerta" role="status"></div>
+
+<section class="card" aria-label="Calendário do mês">
+  <div class="card-h"><h2>Calendário</h2><div class="leg"><span><i class="d"></i>a pagar</span><span><i class="d r"></i>atrasada</span><span><i class="d g"></i>paga</span><span><i class="d s"></i>entrada</span></div></div>
   <div class="strip" id="strip"></div>
-  <div class="leg"><span><b class="dot"></b>a pagar</span><span><b class="dot atrasada"></b>atrasada ou vence hoje</span><span><b class="dot paga"></b>paga</span><span><b class="sal">$</b> entrada de dinheiro</span></div>
 </section>
 
-<section class="band" style="padding-top:12px">
-  <h2 id="tLista">Vencimentos</h2>
+<section class="card">
+  <div class="card-h"><h2 id="tLista">Vencimentos</h2>
+    <div class="seg-f" id="filtros" role="tablist">
+      <button data-f="todas" class="on">Todas</button><button data-f="apagar">A pagar</button><button data-f="atrasadas">Atrasadas</button><button data-f="pagas">Pagas</button>
+    </div>
+  </div>
   <ul class="lista" id="lista"></ul>
 </section>
 
-<section class="band">
-  <div class="cols">
-    <div>
-      <div class="h2row"><h2>Entradas</h2><button id="addRenda">+ Nova entrada</button></div>
-      <ul class="rendas" id="rendas"></ul>
-    </div>
-    <div><h2>Para onde vai o dinheiro</h2><div id="cats"></div></div>
-    <div class="av">
-      <h2>Lembretes</h2>
-      <label>Avisar quantos dias antes do vencimento<select id="cAv"><option value="1">1 dia</option><option value="2">2 dias</option><option value="3">3 dias</option><option value="5">5 dias</option><option value="7">7 dias</option></select></label>
-      <p id="avTxt" class="mute"></p>
-      <button id="btnNotif" hidden>Ativar notificações</button>
-      <button id="btnExato" hidden>Permitir avisos na hora certa</button>
-      <h2 style="margin-top:22px">Dados</h2>
-      <button id="btnImport">Importar backup (.json)</button>
-      <input type="file" id="fileImport" accept="application/json,.json" hidden>
-      <button id="btnExport" hidden>Baixar backup (.json)</button>
-      <p class="mute small" id="quem"></p>
-      <button class="lnk" id="btnSair">Sair</button>
-    </div>
-  </div>
-</section>
+<div class="grid2">
+  <section class="card">
+    <div class="card-h"><h2>Entradas</h2><button class="soft" id="addRenda">+ Nova entrada</button></div>
+    <ul class="rendas" id="rendas"></ul>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Para onde vai o dinheiro</h2></div>
+    <div class="donut-box"><div class="donut" id="donut"></div><ul class="cats" id="cats"></ul></div>
+  </section>
 </div>
+
+<div class="grid2">
+  <section class="card av">
+    <div class="card-h"><h2>Lembretes</h2></div>
+    <label>Avisar com antecedência de<select id="cAv"><option value="1">1 dia</option><option value="2">2 dias</option><option value="3">3 dias</option><option value="5">5 dias</option><option value="7">7 dias</option></select></label>
+    <p id="avTxt" class="mute small"></p>
+    <button id="btnNotif" class="pri wide" hidden>Ativar notificações</button>
+    <button id="btnExato" class="soft wide" hidden>Permitir avisos na hora certa</button>
+  </section>
+  <section class="card av">
+    <div class="card-h"><h2>Dados</h2></div>
+    <button id="btnImport" class="soft wide">Importar backup (.json)</button>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button id="btnExport" class="soft wide" hidden>Baixar backup (.json)</button>
+    <p class="mute small" id="quem"></p>
+    <button class="ghost" id="btnSair">Sair da conta</button>
+  </section>
+</div>
+<p class="rodape mute small">Contas da Casa · os dados ficam salvos na nuvem e sincronizam entre os aparelhos.</p>
+</div>
+
+<button class="fab" id="fab" aria-label="Nova conta" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <!-- ============ DIALOGS ============ -->
 <dialog id="dlg"><form id="frm" method="dialog">
@@ -106,7 +131,7 @@
     <label>A partir de<input id="fIni" type="month"></label>
     <label>Última parcela (opcional)<input id="fFim" type="month"></label>
   </div>
-  <div class="btns"><button type="button" class="del" id="fDel">Excluir</button><button type="button" id="fCanc">Cancelar</button><button class="pri">Salvar</button></div>
+  <div class="btns"><button type="button" class="del" id="fDel">Excluir</button><button type="button" class="ghost" id="fCanc">Cancelar</button><button class="pri">Salvar</button></div>
 </form></dialog>
 
 <dialog id="dlgR"><form id="frmR" method="dialog">
@@ -123,7 +148,7 @@
     <label>A partir de<input id="rIni" type="month"></label>
     <label>Até (opcional)<input id="rFim" type="month"></label>
   </div>
-  <div class="btns"><button type="button" class="del" id="rDel">Excluir</button><button type="button" id="rCanc">Cancelar</button><button class="pri">Salvar</button></div>
+  <div class="btns"><button type="button" class="del" id="rDel">Excluir</button><button type="button" class="ghost" id="rCanc">Cancelar</button><button class="pri">Salvar</button></div>
 </form></dialog>
 
 <dialog id="dlgP"><form id="frmP" method="dialog">
@@ -134,7 +159,7 @@
   </div>
   <label>Comprovante (opcional)<input id="pArq" type="file" accept="image/*,application/pdf"></label>
   <p class="hint">Foto ou PDF. A imagem é reduzida antes de enviar.</p>
-  <div class="btns"><button type="button" id="pCanc">Cancelar</button><button class="pri" id="pOk">Confirmar pagamento</button></div>
+  <div class="btns"><button type="button" class="ghost" id="pCanc">Cancelar</button><button class="pri ok" id="pOk">Confirmar pagamento</button></div>
 </form></dialog>
 
 <dialog id="dlgC"><div class="dpad">
@@ -142,13 +167,13 @@
   <p class="mute small" id="cInfo"></p>
   <div id="cImgs" class="cimgs"></div>
   <input type="file" id="cArq" accept="image/*,application/pdf" hidden>
-  <div class="btns"><button type="button" class="del" id="cDel">Excluir comprovante</button><button type="button" id="cTroca">Enviar outro</button><button type="button" class="pri" id="cFechar">Fechar</button></div>
+  <div class="btns"><button type="button" class="del" id="cDel">Excluir</button><button type="button" class="ghost" id="cTroca">Enviar outro</button><button type="button" class="pri" id="cFechar">Fechar</button></div>
 </div></dialog>
 
 <dialog id="dlgI"><div class="dpad">
   <h2>Importar backup</h2>
   <p id="iTxt"></p>
-  <div class="btns"><button type="button" id="iCanc">Cancelar</button><button type="button" class="pri" id="iOk">Importar</button></div>
+  <div class="btns"><button type="button" class="ghost" id="iCanc">Cancelar</button><button type="button" class="pri" id="iOk">Importar</button></div>
 </div></dialog>
 
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tBtn" hidden>Desfazer</button></div>

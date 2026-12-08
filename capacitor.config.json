@@ -7,5 +7,9 @@
       "iconColor": "#E4002B",
       "smallIcon": "ic_stat_conta"
     }
+  },
+  "server": {
+    "url": "https://admdevfernando-dev.github.io/contas-da-casa/",
+    "errorPath": "offline.html"
   }
 }
