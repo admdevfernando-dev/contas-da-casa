@@ -1,0 +1,9 @@
+node_modules/
+dist/
+android/
+.DS_Store
+backup*.json
+assets/*.png
+ci/debug.keystore
+package-lock.json
+assets/

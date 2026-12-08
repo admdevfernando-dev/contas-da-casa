@@ -1,0 +1,11 @@
+{
+  "appId": "br.dev.fernando.contasdacasa",
+  "appName": "Contas da Casa",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#E4002B",
+      "smallIcon": "ic_stat_conta"
+    }
+  }
+}

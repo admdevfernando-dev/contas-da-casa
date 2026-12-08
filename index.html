@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Contas da Casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="telaLogin" class="band login" hidden>
+  <h1>Contas da casa</h1>
+  <p class="mute" id="loginMsg">Entre com o e-mail e a senha da casa.</p>
+  <form id="frmLogin">
+    <label>E-mail<input id="lEmail" type="email" autocomplete="email" required></label>
+    <label>Senha<input id="lSenha" type="password" autocomplete="current-password" minlength="6" required></label>
+    <div class="btns start"><button class="pri" id="lEntrar">Entrar</button><button type="button" id="lCriar">Criar conta</button><button type="button" class="lnk" id="lEsqueci">Esqueci a senha</button></div>
+  </form>
+  <p class="erro" id="loginErro" role="alert"></p>
+</section>
+
+<!-- ============ CONFIG FALTANDO ============ -->
+<section id="telaSetup" class="band login" hidden>
+  <h1>Falta configurar o Firebase</h1>
+  <p>Abra <code>src/firebase-config.js</code>, cole a configuração do seu app Web do Firebase e gere o app de novo. O passo a passo está no arquivo LEIA-ME.md.</p>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="telaApp" hidden>
+<header class="band top">
+  <div>
+    <h1>Contas da casa</h1>
+    <div class="status" id="status">Carregando…</div>
+  </div>
+  <div class="nav">
+    <button class="sq" id="prev" aria-label="Mês anterior">‹</button>
+    <b id="mesNome" class="num">—</b>
+    <button class="sq" id="next" aria-label="Próximo mês">›</button>
+    <button class="lnk" id="hojeBtn">Hoje</button>
+    <button class="pri" id="addBtn">+ Nova conta</button>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="kpis">
+    <div class="kpi"><span>Entradas do mês</span><div class="big num" id="kEnt">—</div><small id="kEntS"></small></div>
+    <div class="kpi"><span>Contas do mês</span><div class="big num" id="kCon">—</div><small id="kConS"></small></div>
+    <div class="kpi"><span>Ainda a pagar</span><div class="big num" id="kPag">—</div><small id="kPagS"></small></div>
+    <div class="kpi"><span>Sobra prevista</span><div class="big num" id="kSob">—</div><small id="kSobS"></small></div>
+  </div>
+  <div class="alerta" id="alerta" role="status"></div>
+</section>
+
+<section class="band" style="padding-top:8px" aria-label="Régua de vencimentos do mês">
+  <div class="strip" id="strip"></div>
+  <div class="leg"><span><b class="dot"></b>a pagar</span><span><b class="dot atrasada"></b>atrasada ou vence hoje</span><span><b class="dot paga"></b>paga</span><span><b class="sal">$</b> entrada de dinheiro</span></div>
+</section>
+
+<section class="band" style="padding-top:12px">
+  <h2 id="tLista">Vencimentos</h2>
+  <ul class="lista" id="lista"></ul>
+</section>
+
+<section class="band">
+  <div class="cols">
+    <div>
+      <div class="h2row"><h2>Entradas</h2><button id="addRenda">+ Nova entrada</button></div>
+      <ul class="rendas" id="rendas"></ul>
+    </div>
+    <div><h2>Para onde vai o dinheiro</h2><div id="cats"></div></div>
+    <div class="av">
+      <h2>Lembretes</h2>
+      <label>Avisar quantos dias antes do vencimento<select id="cAv"><option value="1">1 dia</option><option value="2">2 dias</option><option value="3">3 dias</option><option value="5">5 dias</option><option value="7">7 dias</option></select></label>
+      <p id="avTxt" class="mute"></p>
+      <button id="btnNotif" hidden>Ativar notificações</button>
+      <button id="btnExato" hidden>Permitir avisos na hora certa</button>
+      <h2 style="margin-top:22px">Dados</h2>
+      <button id="btnImport">Importar backup (.json)</button>
+      <input type="file" id="fileImport" accept="application/json,.json" hidden>
+      <button id="btnExport" hidden>Baixar backup (.json)</button>
+      <p class="mute small" id="quem"></p>
+      <button class="lnk" id="btnSair">Sair</button>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ DIALOGS ============ -->
+<dialog id="dlg"><form id="frm" method="dialog">
+  <h2 id="dTit">Nova conta</h2>
+  <label>Nome<input id="fNome" required maxlength="60" placeholder="Ex.: Aluguel, Energia, Internet"></label>
+  <div class="lab">Tipo</div>
+  <div class="seg"><label><input type="radio" name="tipo" value="fixa" checked><span>Fixa</span></label><label><input type="radio" name="tipo" value="variavel"><span>Variável</span></label></div>
+  <p class="hint" id="fHint">Mesmo valor todo mês.</p>
+  <div class="two">
+    <label><span id="fValLab">Valor (R$)</span><input id="fVal" inputmode="decimal" required placeholder="0,00"></label>
+    <label>Dia do vencimento<input id="fDia" type="number" min="1" max="31" required inputmode="numeric"></label>
+  </div>
+  <label>Categoria<select id="fCat"></select></label>
+  <div class="lab">Repete</div>
+  <div class="seg"><label><input type="radio" name="freq" value="mensal" checked><span>Todo mês</span></label><label><input type="radio" name="freq" value="unica"><span>Só neste mês</span></label></div>
+  <div class="two" id="fPer">
+    <label>A partir de<input id="fIni" type="month"></label>
+    <label>Última parcela (opcional)<input id="fFim" type="month"></label>
+  </div>
+  <div class="btns"><button type="button" class="del" id="fDel">Excluir</button><button type="button" id="fCanc">Cancelar</button><button class="pri">Salvar</button></div>
+</form></dialog>
+
+<dialog id="dlgR"><form id="frmR" method="dialog">
+  <h2 id="rTit">Nova entrada</h2>
+  <label>De onde vem<input id="rNome" required maxlength="60" list="rSug" placeholder="Ex.: Salário Fernando"></label>
+  <datalist id="rSug"><option>Salário Fernando</option><option>Salário esposa</option><option>Renda extra</option><option>Freelance</option><option>13º salário</option><option>Férias</option><option>Aluguel recebido</option><option>Benefício</option></datalist>
+  <div class="two">
+    <label>Valor (R$)<input id="rVal" inputmode="decimal" required placeholder="0,00"></label>
+    <label>Dia que cai<input id="rDia" type="number" min="1" max="31" required inputmode="numeric"></label>
+  </div>
+  <div class="lab">Repete</div>
+  <div class="seg"><label><input type="radio" name="rfreq" value="mensal" checked><span>Todo mês</span></label><label><input type="radio" name="rfreq" value="unica"><span>Só neste mês</span></label></div>
+  <div class="two" id="rPer">
+    <label>A partir de<input id="rIni" type="month"></label>
+    <label>Até (opcional)<input id="rFim" type="month"></label>
+  </div>
+  <div class="btns"><button type="button" class="del" id="rDel">Excluir</button><button type="button" id="rCanc">Cancelar</button><button class="pri">Salvar</button></div>
+</form></dialog>
+
+<dialog id="dlgP"><form id="frmP" method="dialog">
+  <h2 id="pTit">Marcar como paga</h2>
+  <div class="two">
+    <label>Valor pago (R$)<input id="pVal" inputmode="decimal" required></label>
+    <label>Pago em<input id="pDt" type="date" required></label>
+  </div>
+  <label>Comprovante (opcional)<input id="pArq" type="file" accept="image/*,application/pdf"></label>
+  <p class="hint">Foto ou PDF. A imagem é reduzida antes de enviar.</p>
+  <div class="btns"><button type="button" id="pCanc">Cancelar</button><button class="pri" id="pOk">Confirmar pagamento</button></div>
+</form></dialog>
+
+<dialog id="dlgC"><div class="dpad">
+  <h2 id="cTit">Comprovante</h2>
+  <p class="mute small" id="cInfo"></p>
+  <div id="cImgs" class="cimgs"></div>
+  <input type="file" id="cArq" accept="image/*,application/pdf" hidden>
+  <div class="btns"><button type="button" class="del" id="cDel">Excluir comprovante</button><button type="button" id="cTroca">Enviar outro</button><button type="button" class="pri" id="cFechar">Fechar</button></div>
+</div></dialog>
+
+<dialog id="dlgI"><div class="dpad">
+  <h2>Importar backup</h2>
+  <p id="iTxt"></p>
+  <div class="btns"><button type="button" id="iCanc">Cancelar</button><button type="button" class="pri" id="iOk">Importar</button></div>
+</div></dialog>
+
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tBtn" hidden>Desfazer</button></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

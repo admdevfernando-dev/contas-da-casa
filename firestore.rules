@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Só estes e-mails (já confirmados) podem ler e gravar os dados da casa.
+    function permitido() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'adm.dev.fernando@gmail.com',
+          'saellen13@gmail.com'
+          // para liberar mais alguém, acrescente: , 'outro@email.com'
+        ];
+    }
+
+    match /casas/{casa} {
+      allow read, write: if permitido();
+      match /{document=**} {
+        allow read, write: if permitido();
+      }
+    }
+  }
+}
