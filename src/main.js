@@ -85,45 +85,69 @@ const entradas = (y, m) => { const k = mk(y, m); return rendas.filter(r => aplic
 const quando = it => it.st === 'paga' ? 'paga em ' + brD(it.p.pagoEm) : it.dd < 0 ? (-it.dd === 1 ? 'venceu ontem' : 'atrasada há ' + (-it.dd) + ' dias') : it.dd === 0 ? 'vence hoje' : it.dd === 1 ? 'vence amanhã' : 'vence em ' + it.dd + ' dias';
 
 /* ---------------- tela ---------------- */
+const COR = { 'Moradia': '#3b82f6', 'Contas de consumo': '#06b6d4', 'Alimentação': '#f59e0b', 'Transporte': '#8b5cf6', 'Saúde': '#ec4899', 'Educação': '#14b8a6', 'Cartão e dívidas': '#ef4444', 'Lazer': '#22c55e', 'Outros': '#64748b' };
+const corCat = c => COR[c] || COR.Outros;
+const iniciais = s => String(s || '?').replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/ +/).slice(0, 2).map(p => p[0]).join('').toUpperCase() || '?';
+const ST_TXT = { paga: 'Paga', atrasada: 'Atrasada', hoje: 'Vence hoje', breve: 'Vence logo', futura: 'Em dia' };
+let filtro = 'todas';
 function render() {
   const { y, m } = cur, L = itens(y, m), E = entradas(y, m), n = lastDay(y, m), t = hoje(), eMes = y === t.getFullYear() && m === t.getMonth();
   $('#mesNome').textContent = MES[m] + ' ' + y;
-  const ent = E.reduce((s, e) => s + (+e.r.valor || 0), 0), tot = L.reduce((s, i) => s + i.valor, 0), pend = L.filter(i => i.st !== 'paga'), ap = pend.reduce((s, i) => s + i.valor, 0), sob = ent - tot;
-  $('#kEnt').textContent = fm(ent); $('#kEntS').textContent = E.length ? E.length + (E.length > 1 ? ' fontes de renda' : ' fonte de renda') : 'cadastre suas entradas abaixo';
-  $('#kCon').textContent = fm(tot); $('#kConS').textContent = L.length + ' conta' + (L.length === 1 ? '' : 's') + (ent ? ' · ' + Math.round(tot / ent * 100) + '% da renda' : '');
-  $('#kPag').textContent = fm(ap); $('#kPagS').textContent = (L.length - pend.length) + ' de ' + L.length + ' pagas';
-  const ks = $('#kSob'); ks.textContent = fm(sob); ks.classList.toggle('red', sob < 0); $('#kSobS').textContent = sob < 0 ? 'faltam ' + fm(-sob) + ' no mês' : 'depois de todas as contas';
+  const dm = (y - t.getFullYear()) * 12 + (m - t.getMonth());
+  $('#mesSub').textContent = dm === 0 ? 'mês atual' : dm === 1 ? 'próximo mês' : dm === -1 ? 'mês passado' : (dm > 0 ? 'daqui a ' + dm + ' meses' : 'há ' + (-dm) + ' meses') + ' · toque para voltar';
+  const ent = E.reduce((s, e) => s + (+e.r.valor || 0), 0), tot = L.reduce((s, i) => s + i.valor, 0), pagas = L.filter(i => i.st === 'paga'), pend = L.filter(i => i.st !== 'paga');
+  const pago = pagas.reduce((s, i) => s + i.valor, 0), ap = pend.reduce((s, i) => s + i.valor, 0), sob = ent - tot, pct = tot ? Math.round(pago / tot * 100) : 0;
+
+  $('#hero').classList.toggle('neg-bg', sob < 0);
+  $('#heroLbl').textContent = sob < 0 ? 'Vai faltar em ' + MES[m] : 'Sobra prevista em ' + MES[m];
+  $('#kSob').textContent = (sob < 0 ? '− ' : '') + fm(Math.abs(sob));
+  $('#heroPill').textContent = ent ? Math.round(tot / ent * 100) + '% da renda' : 'cadastre suas entradas';
+  $('#barPago').style.width = pct + '%';
+  $('#kPagS').textContent = fm(pago) + ' pagos de ' + fm(tot);
+  $('#kPctS').textContent = pct + '% pago';
+  $('#kEnt').textContent = '+ ' + fm(ent); $('#kEntS').textContent = E.length ? E.length + (E.length > 1 ? ' fontes de renda' : ' fonte de renda') : 'nenhuma entrada';
+  $('#kCon').textContent = '− ' + fm(tot); $('#kConS').textContent = L.length + ' conta' + (L.length === 1 ? '' : 's');
+  $('#kPag').textContent = fm(ap); $('#kPagN').textContent = pend.length ? pend.length + ' conta' + (pend.length > 1 ? 's' : '') + ' em aberto' : 'nada em aberto';
 
   const atr = L.filter(i => i.st === 'atrasada'), urg = L.filter(i => i.st === 'hoje' || i.st === 'breve'), al = $('#alerta');
   if (atr.length || urg.length) {
-    al.className = 'alerta'; al.style.display = 'block';
-    al.textContent = [atr.length ? atr.length + (atr.length > 1 ? ' contas atrasadas: ' : ' conta atrasada: ') + atr.map(i => i.c.nome).join(', ') : '', urg.length ? 'Vencem em até ' + cfg.aviso + ' dias: ' + urg.map(i => i.c.nome + ' (' + i.d.getDate() + '/' + pad(m + 1) + ')').join(', ') : ''].filter(Boolean).join(' · ');
-  } else if (L.length && !pend.length) { al.className = 'alerta ok'; al.style.display = 'block'; al.textContent = 'Tudo pago em ' + MES[m] + '.'; }
+    al.className = 'alerta ' + (atr.length || urg.some(i => i.st === 'hoje') ? 'r' : 'a'); al.style.display = 'block';
+    al.textContent = [atr.length ? atr.length + (atr.length > 1 ? ' contas atrasadas: ' : ' conta atrasada: ') + atr.map(i => i.c.nome).join(', ') : '', urg.length ? 'Vencem em até ' + cfg.aviso + ' dias: ' + urg.map(i => i.c.nome + ' (' + pad(i.d.getDate()) + '/' + pad(m + 1) + ')').join(', ') : ''].filter(Boolean).join(' · ');
+  } else if (L.length && !pend.length) { al.className = 'alerta g'; al.style.display = 'block'; al.textContent = 'Tudo pago em ' + MES[m] + '. Muito bem!'; }
   else al.style.display = 'none';
 
-  const s = $('#strip'); s.style.setProperty('--n', n); let h = '';
+  let h = '';
   for (let d = 1; d <= n; d++) {
-    const its = L.filter(i => i.d.getDate() === d), es = E.filter(e => e.d.getDate() === d);
+    const its = L.filter(i => i.d.getDate() === d), es = E.filter(e => e.d.getDate() === d), dt = new Date(y, m, d);
     const tip = [...es.map(e => '+ ' + e.r.nome + ' ' + fm(e.r.valor)), ...its.map(i => i.c.nome + ' ' + fm(i.valor))].join(' · ');
-    h += '<div class="dia' + (eMes && d === t.getDate() ? ' hoje' : '') + '" title="' + esc(tip) + '">' + (es.length ? '<b class="sal">$</b>' : '') + '<i>' + d + '</i>' + its.map(i => '<b class="dot ' + i.st + '"></b>').join('') + '</div>';
+    h += '<div class="dia' + (eMes && d === t.getDate() ? ' hj' : '') + (its.length || es.length ? '' : ' vazio') + '" title="' + esc(tip) + '"><em>' + SEM[dt.getDay()] + '</em><b>' + d + '</b><span class="ds">' + es.map(() => '<i class="ent"></i>').join('') + its.map(i => '<i class="' + i.st + '"></i>').join('') + '</span></div>';
   }
-  s.innerHTML = h;
+  const s = $('#strip'); s.innerHTML = h;
+  if (eMes && !s.dataset.rolou) { const hj = s.querySelector('.hj'); if (hj) { s.scrollLeft = Math.max(0, hj.getBoundingClientRect().left - s.getBoundingClientRect().left - s.clientWidth / 2 + 23); s.dataset.rolou = '1'; } }
 
-  $('#tLista').textContent = 'Vencimentos de ' + MES[m];
+  const cont = { todas: L.length, apagar: pend.length, atrasadas: atr.length, pagas: pagas.length };
+  document.querySelectorAll('#filtros button').forEach(b => { b.classList.toggle('on', b.dataset.f === filtro); const nome = { todas: 'Todas', apagar: 'A pagar', atrasadas: 'Atrasadas', pagas: 'Pagas' }[b.dataset.f]; b.innerHTML = nome + '<span class="ct">' + cont[b.dataset.f] + '</span>'; });
+  const LF = L.filter(i => filtro === 'todas' || (filtro === 'apagar' && i.st !== 'paga') || (filtro === 'atrasadas' && i.st === 'atrasada') || (filtro === 'pagas' && i.st === 'paga'));
+  $('#tLista').textContent = 'Vencimentos';
   const ul = $('#lista');
-  if (!L.length) ul.innerHTML = '<li class="vazio">' + (contas.length ? 'Nenhuma conta para ' + MES[m] + '.' : 'Nenhuma conta cadastrada. Use “+ Nova conta” ou importe o backup em Dados.') + '</li>';
-  else ul.innerHTML = L.map(i => '<li class="row ' + i.st + '"><div class="d">' + pad(i.d.getDate()) + '<small>' + SEM[i.d.getDay()] + '</small></div><div><button class="n" data-ed="' + esc(i.c.id) + '">' + esc(i.c.nome) + '</button>' +
-    (i.st === 'atrasada' || i.st === 'hoje' ? '<span class="tag red">' + (i.st === 'hoje' ? 'hoje' : 'atrasada') + '</span>' : '') +
-    '<div class="meta">' + esc(i.c.categoria || 'Outros') + ' · ' + (i.c.tipo === 'variavel' ? 'variável' : 'fixa') + (i.c.freq === 'unica' ? ' · só este mês' : '') + (i.c.fim ? ' · até ' + esc(brD(i.c.fim)) : '') + ' · ' + esc(quando(i)) + '</div></div>' +
-    '<div class="v num">' + fm(i.valor) + (i.c.tipo === 'variavel' && !i.p ? '<div class="meta">estimado</div>' : '') + '</div><div class="act">' +
-    (i.p ? '<button data-comp="' + esc(i.id) + '">' + (i.p.comprovante ? 'Ver comprovante' : '+ Comprovante') + '</button><button data-un="' + esc(i.id) + '">Desfazer</button>' : '<button class="pri" data-pay="' + esc(i.c.id) + '">Pagar</button>') + '</div></li>').join('');
+  if (!L.length) ul.innerHTML = '<li class="vazio">' + (contas.length ? 'Nenhuma conta para ' + MES[m] + '.' : 'Nenhuma conta cadastrada ainda. Toque em “+ Nova conta” ou importe o backup em Dados.') + '</li>';
+  else if (!LF.length) ul.innerHTML = '<li class="vazio">Nada aqui neste filtro.</li>';
+  else ul.innerHTML = LF.map(i => '<li class="row ' + i.st + '"><div class="av-ico" style="background:' + corCat(i.c.categoria) + '">' + esc(iniciais(i.c.nome)) + '<small>' + pad(i.d.getDate()) + '</small></div>' +
+    '<div><button class="n" data-ed="' + esc(i.c.id) + '">' + esc(i.c.nome) + '</button><div class="meta"><span class="st ' + i.st + '">' + (i.st === 'futura' || i.st === 'breve' || i.st === 'atrasada' ? esc(quando(i)) : ST_TXT[i.st] + (i.st === 'paga' ? ' em ' + esc(brD(i.p.pagoEm).slice(0, 5)) : '')) + '</span><span>' + esc(i.c.categoria || 'Outros') + (i.c.tipo === 'variavel' ? ' · variável' : '') + (i.c.fim ? ' · até ' + esc(brD(i.c.fim)) : '') + '</span></div></div>' +
+    '<div class="r-end"><div class="v money">' + fm(i.valor) + (i.c.tipo === 'variavel' && !i.p ? '<small>estimado</small>' : '') + '</div>' +
+    '<div class="act">' + (i.p ? '<button class="b-ic' + (i.p.comprovante ? ' tem' : '') + '" data-comp="' + esc(i.id) + '" title="' + (i.p.comprovante ? 'Ver comprovante' : 'Anexar comprovante') + '" aria-label="' + (i.p.comprovante ? 'Ver comprovante' : 'Anexar comprovante') + '"><svg viewBox="0 0 24 24"><path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7"/></svg></button><button class="b-ic" data-un="' + esc(i.id) + '" title="Desfazer pagamento" aria-label="Desfazer pagamento"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>' : '<button class="b-pay" data-pay="' + esc(i.c.id) + '"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Pagar</button>') + '</div></div></li>').join('');
 
   const k = mk(y, m);
-  $('#rendas').innerHTML = rendas.length ? [...rendas].sort((a, b) => (+a.dia) - (+b.dia)).map(r => '<li data-r="' + esc(r.id) + '" class="' + (aplica(r, k) ? '' : 'fora') + '"><span class="rd num">' + pad(r.dia) + '</span><span><span class="rn">' + esc(r.nome) + '</span><br><span class="rm">' + (r.freq === 'unica' ? 'só em ' + esc(brD(r.mes)) : 'todo mês' + (r.fim ? ' até ' + esc(brD(r.fim)) : '')) + '</span></span><span class="num">' + fm(r.valor) + '</span></li>').join('') : '<li class="vazio" style="cursor:default">Nenhuma entrada ainda.</li>';
+  $('#rendas').innerHTML = rendas.length ? [...rendas].sort((a, b) => (+a.dia) - (+b.dia)).map(r => '<li data-r="' + esc(r.id) + '" class="' + (aplica(r, k) ? '' : 'fora') + '"><span class="rd num">' + pad(r.dia) + '</span><span><span class="rn">' + esc(r.nome) + '</span><span class="rm">' + (r.freq === 'unica' ? 'só em ' + esc(brD(r.mes)) : 'todo mês' + (r.fim ? ' até ' + esc(brD(r.fim)) : '')) + '</span></span><span class="rv money">+ ' + fm(r.valor) + '</span></li>').join('') + '<li class="tot"><span></span><span>Total em ' + MES[m] + '</span><span class="rv money">+ ' + fm(ent) + '</span></li>' : '<li class="vazio" style="cursor:default">Nenhuma entrada ainda. Cadastre os salários e rendas extras.</li>';
 
   const byC = {}; L.forEach(i => { const c = i.c.categoria || 'Outros'; byC[c] = (byC[c] || 0) + i.valor; });
-  const ce = Object.entries(byC).sort((a, b) => b[1] - a[1]), mx = ent || tot || 1;
-  $('#cats').innerHTML = ce.length ? ce.map(([c, v]) => '<div class="bar"><div><span>' + esc(c) + '</span><span class="num">' + fm(v) + ' <span class="mute">' + Math.round(v / mx * 100) + '%</span></span></div><s><i style="width:' + Math.min(100, v / mx * 100).toFixed(1) + '%"></i></s></div>').join('') + '<p class="mute small">Percentual sobre ' + (ent ? 'as entradas do mês' : 'o total de contas') + '.</p>' : '<p class="mute">Aparece quando houver contas no mês.</p>';
+  const ce = Object.entries(byC).sort((a, b) => b[1] - a[1]);
+  if (ce.length && tot) {
+    const R = 60, C = 2 * Math.PI * R; let off = 0;
+    const arcs = ce.map(([c, v]) => { const len = v / tot * C, seg = '<circle r="' + R + '" cx="75" cy="75" fill="none" stroke="' + corCat(c) + '" stroke-width="20" stroke-dasharray="' + Math.max(0, len - 2).toFixed(2) + ' ' + (C - Math.max(0, len - 2)).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>'; off += len; return seg; }).join('');
+    $('#donut').innerHTML = '<svg viewBox="0 0 150 150"><circle r="' + R + '" cx="75" cy="75" fill="none" stroke="var(--card2)" stroke-width="20"/>' + arcs + '</svg><div class="ctr"><b class="money">' + fm(tot) + '</b><small>em contas</small></div>';
+    $('#cats').innerHTML = ce.map(([c, v]) => '<li><i style="background:' + corCat(c) + '"></i><span>' + esc(c) + '<em>' + Math.round(v / tot * 100) + '%</em></span><span class="money">' + fm(v) + '</span></li>').join('');
+  } else { $('#donut').innerHTML = ''; $('#cats').innerHTML = '<li class="vazio" style="display:block">Aparece quando houver contas no mês.</li>'; }
   $('#cAv').value = String(cfg.aviso || 3);
 }
 function setStatus(msg) { $('#status').textContent = msg || (pronto() ? 'Sincronizado · ' + contas.length + ' contas · ' + rendas.length + ' entradas' : 'Carregando…'); }
@@ -145,7 +169,7 @@ if (configOk) {
   };
   onAuthStateChanged(auth, async user => {
     unsubs.forEach(u => u()); unsubs = [];
-    if (!user) { $('#telaApp').hidden = true; $('#telaLogin').hidden = false; $('#loginMsg').textContent = 'Entre com seu e-mail e senha.'; return; }
+    if (!user) { $('#telaApp').hidden = true; $('#fab').hidden = true; $('#telaLogin').hidden = false; $('#loginMsg').textContent = 'Entre com seu e-mail e senha.'; return; }
     if (!user.emailVerified) {
       await user.reload().catch(() => {});
       if (!auth.currentUser?.emailVerified) {
@@ -154,7 +178,7 @@ if (configOk) {
         await signOut(auth); return;
       }
     }
-    $('#telaLogin').hidden = true; $('#telaApp').hidden = false; $('#quem').textContent = 'Conectado como ' + user.email;
+    $('#telaLogin').hidden = true; $('#telaApp').hidden = false; $('#fab').hidden = false; $('#quem').textContent = 'Conectado como ' + user.email;
     iniciarDados();
   });
 }
@@ -320,6 +344,11 @@ const mv = k => { let m = cur.m + k, y = cur.y; if (m < 0) { m = 11; y--; } if (
 $('#prev').onclick = () => mv(-1); $('#next').onclick = () => mv(1);
 $('#hojeBtn').onclick = () => { const t = hoje(); cur = { y: t.getFullYear(), m: t.getMonth() }; render(); };
 document.addEventListener('keydown', e => { if (e.target.closest('input,select,dialog')) return; if (e.key === 'ArrowLeft') mv(-1); if (e.key === 'ArrowRight') mv(1); });
+$('#filtros').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filtro = b.dataset.f; render(); } };
+const aplicaOlho = on => { document.body.classList.toggle('oculto', on); $('#olho').setAttribute('aria-pressed', on); try { localStorage.setItem('olho', on ? '1' : ''); } catch (e) {} };
+try { aplicaOlho(!!localStorage.getItem('olho')); } catch (e) {}
+$('#olho').onclick = () => aplicaOlho(!document.body.classList.contains('oculto'));
+$('#fab').onclick = () => abrirConta();
 $('#cAv').onchange = () => { cfg = { ...cfg, aviso: +$('#cAv').value || 3 }; render(); salvar(casaRef(), cfg); agendarDepois(); };
 
 /* ---------------- backup ---------------- */
