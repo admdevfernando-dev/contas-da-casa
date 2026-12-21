@@ -43,6 +43,12 @@
   </div>
 </header>
 
+<nav class="seg-f abas" id="abas" role="tablist" aria-label="Seções do app">
+  <button type="button" role="tab" data-aba="contas" class="on" aria-selected="true">Contas</button>
+  <button type="button" role="tab" data-aba="lista" aria-selected="false">Lista de compras</button>
+</nav>
+
+<div id="vContas" class="vgrid">
 <nav class="mes">
   <button class="icon" id="prev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button class="mesnome" id="hojeBtn" title="Voltar para o mês atual"><b id="mesNome">—</b><small id="mesSub">mês atual</small></button>
@@ -107,6 +113,28 @@
     <p class="mute small" id="quem"></p>
     <button class="ghost" id="btnSair">Sair da conta</button>
   </section>
+</div>
+</div>
+
+<!-- ============ LISTA DE COMPRAS ============ -->
+<div id="vLista" class="vgrid" hidden>
+  <section class="card ls-head">
+    <div class="ls-prog"><span class="lbl">Lista de compras</span><b class="num" id="lsCount">—</b><small id="lsCountS">itens pegos</small><div class="ls-bar"><i id="lsBar"></i></div></div>
+    <div class="ls-acts">
+      <button class="pri" id="lsAdd">+ Item</button>
+      <button class="soft" id="lsFoto">Ler recibo por foto</button>
+      <button class="soft" id="lsNova">Nova compra</button>
+    </div>
+  </section>
+  <div class="ls-sticky">
+    <input id="lsBusca" type="search" placeholder="Buscar item na lista…" autocomplete="off" enterkeyhint="search" aria-label="Buscar item na lista">
+    <div class="seg-f" id="lsFiltros" role="tablist" aria-label="Mostrar">
+      <button data-lf="todos" class="on">Todos</button><button data-lf="faltam">Faltam</button><button data-lf="pegos">Pegos</button>
+    </div>
+  </div>
+  <div class="status" id="lsStatus">Carregando a lista…</div>
+  <div id="lsLista" class="vgrid"></div>
+  <input type="file" id="lsFile" accept="image/*" multiple hidden>
 </div>
 <p class="rodape mute small">Contas da Casa · os dados ficam salvos na nuvem e sincronizam entre os aparelhos.</p>
 </div>
@@ -175,6 +203,21 @@
   <p id="iTxt"></p>
   <div class="btns"><button type="button" class="ghost" id="iCanc">Cancelar</button><button type="button" class="pri" id="iOk">Importar</button></div>
 </div></dialog>
+
+<dialog id="dlgLi"><form id="frmLi" method="dialog">
+  <h2 id="liTit">Novo item</h2>
+  <label>Nome do item<input id="liNome" required maxlength="80" placeholder="Ex.: Café 500 g"></label>
+  <label>Seção<select id="liSec"></select></label>
+  <div class="btns"><button type="button" class="del" id="liDel">Excluir</button><button type="button" class="ghost" id="liCanc">Cancelar</button><button class="pri">Salvar</button></div>
+</form></dialog>
+
+<dialog id="dlgLr"><form id="frmLr" method="dialog">
+  <h2>Itens do recibo</h2>
+  <p id="lrMsg" class="mute small">Lendo o recibo…</p>
+  <ul class="ls-rec" id="lrLista"></ul>
+  <label class="ls-ck" id="lrPegoL" hidden><input type="checkbox" id="lrPego" checked> Marcar estes itens como pegos</label>
+  <div class="btns"><button type="button" class="ghost" id="lrCanc">Cancelar</button><button class="pri" id="lrOk" hidden>Adicionar à lista</button></div>
+</form></dialog>
 
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tBtn" hidden>Desfazer</button></div>
 <script type="module" src="/src/main.js"></script>

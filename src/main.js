@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
 import { firebaseConfig, CASA_ID } from './firebase-config.js';
+import { criarLista } from './lista.js';
 
 /* ---------------- utilidades ---------------- */
 const $ = s => document.querySelector(s);
@@ -38,13 +39,14 @@ function toast(msg, undo) {
 
 /* ---------------- Firebase ---------------- */
 const configOk = firebaseConfig && firebaseConfig.apiKey && !/COLE/.test(firebaseConfig.apiKey);
-let auth, db;
+let auth, db, lista;
 if (!configOk) { $('#telaSetup').hidden = false; }
 else {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
   catch (e) { db = initializeFirestore(app, {}); }
+  lista = criarLista({ db, app, casaId: CASA_ID, toast, traduz });
 }
 const col = n => collection(db, 'casas', CASA_ID, n);
 const ref = (n, id) => doc(db, 'casas', CASA_ID, n, id);
@@ -191,6 +193,7 @@ function iniciarDados() {
   unsubs.push(onSnapshot(col('contas'), s => { contas = s.docs.map(d => ({ ...d.data(), id: d.id })); carregado.c = true; render(); ok(); }, err));
   unsubs.push(onSnapshot(col('pagamentos'), s => { const o = {}; s.docs.forEach(d => (o[d.id] = d.data())); pags = o; carregado.p = true; render(); ok(); }, err));
   unsubs.push(onSnapshot(col('rendas'), s => { rendas = s.docs.map(d => ({ ...d.data(), id: d.id })); carregado.r = true; render(); ok(); }, err));
+  if (lista) unsubs.push(...lista.iniciar());
   unsubs.push(onSnapshot(casaRef(), s => { if (s.exists()) cfg = { ...cfg, ...s.data() }; carregado.g = true; render(); ok(); }, err));
 }
 
@@ -343,12 +346,12 @@ $('#frmP').onsubmit = async e => {
 const mv = k => { let m = cur.m + k, y = cur.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } cur = { y, m }; render(); };
 $('#prev').onclick = () => mv(-1); $('#next').onclick = () => mv(1);
 $('#hojeBtn').onclick = () => { const t = hoje(); cur = { y: t.getFullYear(), m: t.getMonth() }; render(); };
-document.addEventListener('keydown', e => { if (e.target.closest('input,select,dialog')) return; if (e.key === 'ArrowLeft') mv(-1); if (e.key === 'ArrowRight') mv(1); });
+document.addEventListener('keydown', e => { if (e.target.closest('input,select,dialog') || document.body.classList.contains('tabLista')) return; if (e.key === 'ArrowLeft') mv(-1); if (e.key === 'ArrowRight') mv(1); });
 $('#filtros').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filtro = b.dataset.f; render(); } };
 const aplicaOlho = on => { document.body.classList.toggle('oculto', on); $('#olho').setAttribute('aria-pressed', on); try { localStorage.setItem('olho', on ? '1' : ''); } catch (e) {} };
 try { aplicaOlho(!!localStorage.getItem('olho')); } catch (e) {}
 $('#olho').onclick = () => aplicaOlho(!document.body.classList.contains('oculto'));
-$('#fab').onclick = () => abrirConta();
+$('#fab').onclick = () => (document.body.classList.contains('tabLista') && lista ? lista.novoItem() : abrirConta());
 $('#cAv').onchange = () => { cfg = { ...cfg, aviso: +$('#cAv').value || 3 }; render(); salvar(casaRef(), cfg); agendarDepois(); };
 
 /* ---------------- backup ---------------- */
