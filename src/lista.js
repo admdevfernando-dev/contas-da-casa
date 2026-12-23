@@ -229,7 +229,10 @@ export function criarLista({ db, app, casaId, toast, traduz }) {
 
   /* ---------- abas ---------- */
   function aba(n) {
-    const l = n === 'lista'; document.body.classList.toggle('tabLista', l); $('#vContas').hidden = l; $('#vLista').hidden = !l;
+    if (!['contas', 'lista', 'reserva'].includes(n)) n = 'contas';
+    const l = n === 'lista'; document.body.classList.toggle('tabLista', l); document.body.classList.toggle('tabReserva', n === 'reserva');
+    $('#vContas').hidden = n !== 'contas'; $('#vLista').hidden = !l; $('#vReserva').hidden = n !== 'reserva';
+    if (n === 'reserva') document.dispatchEvent(new Event('aba-reserva'));
     document.querySelectorAll('#abas button').forEach(b => { const on = b.dataset.aba === n; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     try { localStorage.setItem('aba', n); } catch (e) {} if (l) render();
   }

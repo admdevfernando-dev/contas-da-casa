@@ -7,6 +7,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
 import { firebaseConfig, CASA_ID } from './firebase-config.js';
 import { criarLista } from './lista.js';
+import { criarReserva } from './reserva.js';
 
 /* ---------------- utilidades ---------------- */
 const $ = s => document.querySelector(s);
@@ -39,7 +40,7 @@ function toast(msg, undo) {
 
 /* ---------------- Firebase ---------------- */
 const configOk = firebaseConfig && firebaseConfig.apiKey && !/COLE/.test(firebaseConfig.apiKey);
-let auth, db, lista;
+let auth, db, lista, reserva;
 if (!configOk) { $('#telaSetup').hidden = false; }
 else {
   const app = initializeApp(firebaseConfig);
@@ -47,6 +48,8 @@ else {
   try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
   catch (e) { db = initializeFirestore(app, {}); }
   lista = criarLista({ db, app, casaId: CASA_ID, toast, traduz });
+  reserva = criarReserva({ db, casaId: CASA_ID, toast, traduz });
+  document.addEventListener('aba-reserva', () => reserva.render());
 }
 const col = n => collection(db, 'casas', CASA_ID, n);
 const ref = (n, id) => doc(db, 'casas', CASA_ID, n, id);
@@ -194,6 +197,7 @@ function iniciarDados() {
   unsubs.push(onSnapshot(col('pagamentos'), s => { const o = {}; s.docs.forEach(d => (o[d.id] = d.data())); pags = o; carregado.p = true; render(); ok(); }, err));
   unsubs.push(onSnapshot(col('rendas'), s => { rendas = s.docs.map(d => ({ ...d.data(), id: d.id })); carregado.r = true; render(); ok(); }, err));
   if (lista) unsubs.push(...lista.iniciar());
+  if (reserva) unsubs.push(...reserva.iniciar());
   unsubs.push(onSnapshot(casaRef(), s => { if (s.exists()) cfg = { ...cfg, ...s.data() }; carregado.g = true; render(); ok(); }, err));
 }
 
@@ -346,7 +350,7 @@ $('#frmP').onsubmit = async e => {
 const mv = k => { let m = cur.m + k, y = cur.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } cur = { y, m }; render(); };
 $('#prev').onclick = () => mv(-1); $('#next').onclick = () => mv(1);
 $('#hojeBtn').onclick = () => { const t = hoje(); cur = { y: t.getFullYear(), m: t.getMonth() }; render(); };
-document.addEventListener('keydown', e => { if (e.target.closest('input,select,dialog') || document.body.classList.contains('tabLista')) return; if (e.key === 'ArrowLeft') mv(-1); if (e.key === 'ArrowRight') mv(1); });
+document.addEventListener('keydown', e => { if (e.target.closest('input,select,dialog') || document.body.classList.contains('tabLista') || document.body.classList.contains('tabReserva')) return; if (e.key === 'ArrowLeft') mv(-1); if (e.key === 'ArrowRight') mv(1); });
 $('#filtros').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filtro = b.dataset.f; render(); } };
 const aplicaOlho = on => { document.body.classList.toggle('oculto', on); $('#olho').setAttribute('aria-pressed', on); try { localStorage.setItem('olho', on ? '1' : ''); } catch (e) {} };
 try { aplicaOlho(!!localStorage.getItem('olho')); } catch (e) {}
@@ -433,7 +437,7 @@ async function agendar() {
 }
 if (nativo) {
   LocalNotifications.createChannel({ id: 'vencimentos', name: 'Vencimentos de contas', description: 'Avisos de contas a pagar', importance: 4, visibility: 1, vibration: true }).catch(() => {});
-  App.addListener('appStateChange', s => { if (s.isActive) { render(); agendarDepois(); } });
+  App.addListener('appStateChange', s => { if (s.isActive) { render(); reserva?.render(); agendarDepois(); } });
 }
 estadoLembretes();
 render();

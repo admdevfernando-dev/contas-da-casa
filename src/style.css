@@ -202,7 +202,7 @@ dialog form,.dpad{padding:22px}dialog h2{font-size:20px;font-weight:800;margin-b
 .vgrid{display:grid;gap:14px}
 .abas{background:var(--card);border:1px solid var(--line)}
 .abas button{flex:1;min-height:40px;font-size:14px}
-body.tabLista #addBtn{display:none}
+body.tabLista #addBtn,body.tabReserva #addBtn,body.tabReserva .fab{display:none!important}
 .ls-head{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;justify-content:space-between}
 .ls-prog{display:flex;flex-direction:column;min-width:200px;flex:1}
 .ls-prog .lbl{font-size:13px;font-weight:600;color:var(--mute)}
@@ -230,3 +230,24 @@ body.tabLista #addBtn{display:none}
 .ls-rec em{display:block;font-style:normal;font-size:12px;font-weight:500;color:var(--mute)}
 .ls-ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px}
 .ls-ck input{width:22px;height:22px;min-height:0;margin:0}
+
+/* reserva de emergência */
+.rs-hoje{background:linear-gradient(135deg,#047857,#0e7490);color:#fff;border:0;padding:22px}
+.rs-hoje .lbl{font-size:13px;opacity:.85;font-weight:600}
+.rs-hoje p{margin:6px 0 0;font-size:14px;opacity:.92}
+.rs-val{font-size:clamp(36px,9vw,52px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:2px}
+.rs-tudo{margin-top:14px;background:#fff;color:#047857;min-height:48px;font-size:16px;width:100%}
+.rs-kpis .kpi{padding:14px}
+.rs-kpis .kpi:not(.pos):not(.warn) b{color:var(--ink)}
+.rs-bar{margin:0}
+.rs-mes{padding:0}
+.rs-mes summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 18px;cursor:pointer;min-height:52px}
+.rs-mes summary::-webkit-details-marker{display:none}
+.rs-dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:0 14px 16px}
+.rs-dias label{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;min-height:46px;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+.rs-dias input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;min-height:0;margin:0;padding:0;border:2px solid var(--line);border-radius:7px;background:var(--card2);display:grid;place-items:center}
+.rs-dias input::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
+.rs-dias input:checked{background:var(--pos);border-color:var(--pos)}.rs-dias input:checked::after{opacity:1}
+.rs-dias label.feito{color:var(--pos);background:var(--pos-soft);border-color:transparent}
+.rs-dias label.falta{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 45%,transparent)}
+.rs-dias label.hj{border-width:2px;border-color:var(--pri)}

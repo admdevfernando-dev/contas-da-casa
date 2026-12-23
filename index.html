@@ -46,6 +46,7 @@
 <nav class="seg-f abas" id="abas" role="tablist" aria-label="Seções do app">
   <button type="button" role="tab" data-aba="contas" class="on" aria-selected="true">Contas</button>
   <button type="button" role="tab" data-aba="lista" aria-selected="false">Lista de compras</button>
+  <button type="button" role="tab" data-aba="reserva" aria-selected="false">Reserva</button>
 </nav>
 
 <div id="vContas" class="vgrid">
@@ -135,6 +136,11 @@
   <div class="status" id="lsStatus">Carregando a lista…</div>
   <div id="lsLista" class="vgrid"></div>
   <input type="file" id="lsFile" accept="image/*" multiple hidden>
+</div>
+<!-- ============ RESERVA ============ -->
+<div id="vReserva" class="vgrid" hidden>
+  <div class="status" id="rsStatus">Carregando a reserva…</div>
+  <div id="rsConteudo" class="vgrid"></div>
 </div>
 <p class="rodape mute small">Contas da Casa · os dados ficam salvos na nuvem e sincronizam entre os aparelhos.</p>
 </div>
